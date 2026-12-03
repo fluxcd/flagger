@@ -40,6 +40,7 @@ func NewExternalMetricsProvider(
 	provider flaggerv1.MetricTemplateProvider,
 	credentials map[string][]byte,
 	config *rest.Config,
+	timeout time.Duration,
 ) (*ExternalMetricsProvider, error) {
 	if config == nil {
 		return nil, fmt.Errorf(
@@ -47,7 +48,7 @@ func NewExternalMetricsProvider(
 		)
 	}
 
-	restConfig := externalMetricsRestConfig(provider, credentials, config)
+	restConfig := externalMetricsRestConfig(provider, credentials, config, timeout)
 
 	client, err := externalmetrics_client.NewForConfig(restConfig)
 	if err != nil {
@@ -63,6 +64,7 @@ func externalMetricsRestConfig(
 	provider flaggerv1.MetricTemplateProvider,
 	credentials map[string][]byte,
 	config *rest.Config,
+	timeout time.Duration,
 ) *rest.Config {
 	var restConfig *rest.Config
 	if provider.Address == "" {
@@ -77,7 +79,7 @@ func externalMetricsRestConfig(
 	if tokenBytes, ok := credentials["token"]; ok {
 		restConfig.BearerToken = strings.TrimSpace(string(tokenBytes))
 	}
-	restConfig.Timeout = 5 * time.Second
+	restConfig.Timeout = timeout
 
 	return restConfig
 }

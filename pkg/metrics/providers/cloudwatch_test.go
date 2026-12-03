@@ -24,6 +24,7 @@ import (
 
 	"github.com/aws/aws-sdk-go/aws"
 	"github.com/aws/aws-sdk-go/aws/awserr"
+	"github.com/aws/aws-sdk-go/aws/request"
 	"github.com/aws/aws-sdk-go/service/cloudwatch"
 	"github.com/aws/aws-sdk-go/service/costandusagereportservice"
 	"github.com/stretchr/testify/assert"
@@ -37,7 +38,7 @@ type cloudWatchClientMock struct {
 	err error
 }
 
-func (c cloudWatchClientMock) GetMetricData(_ *cloudwatch.GetMetricDataInput) (*cloudwatch.GetMetricDataOutput, error) {
+func (c cloudWatchClientMock) GetMetricDataWithContext(_ aws.Context, _ *cloudwatch.GetMetricDataInput, _ ...request.Option) (*cloudwatch.GetMetricDataOutput, error) {
 	return c.o, c.err
 }
 
@@ -47,14 +48,15 @@ func TestNewCloudWatchProvider(t *testing.T) {
 			"5m",
 			flaggerv1.MetricTemplateProvider{
 				Region: costandusagereportservice.AWSRegionApEast1,
-			})
+			},
+			5*time.Second)
 
 		assert.NoError(t, err)
 		assert.Equal(t, 5*60*time.Second*cloudWatchStartDeltaMultiplierOnMetricInterval, p.startDelta)
 	})
 
 	t.Run("ng", func(t *testing.T) {
-		_, err := NewCloudWatchProvider("5m", flaggerv1.MetricTemplateProvider{})
+		_, err := NewCloudWatchProvider("5m", flaggerv1.MetricTemplateProvider{}, 5*time.Second)
 		assert.Error(t, err, "error expected since region was not specified")
 	})
 }
@@ -64,7 +66,7 @@ func TestCloudWatchProvider_IsOnline(t *testing.T) {
 		p := CloudWatchProvider{client: cloudWatchClientMock{
 			o:   nil,
 			err: awserr.NewRequestFailure(nil, http.StatusForbidden, "request-id"),
-		}}
+		}, timeout: 5 * time.Second}
 
 		actual, err := p.IsOnline()
 		assert.Error(t, err)
@@ -73,7 +75,7 @@ func TestCloudWatchProvider_IsOnline(t *testing.T) {
 
 	t.Run("ok", func(t *testing.T) {
 		// no error
-		p := CloudWatchProvider{client: cloudWatchClientMock{}}
+		p := CloudWatchProvider{client: cloudWatchClientMock{}, timeout: 5 * time.Second}
 		actual, err := p.IsOnline()
 		assert.NoError(t, err)
 		assert.True(t, actual)
@@ -81,7 +83,7 @@ func TestCloudWatchProvider_IsOnline(t *testing.T) {
 		// with error but bad request
 		p = CloudWatchProvider{client: cloudWatchClientMock{
 			err: awserr.NewRequestFailure(nil, http.StatusBadRequest, "request-id"),
-		}}
+		}, timeout: 5 * time.Second}
 		assert.NoError(t, err)
 		assert.True(t, actual)
 	})
@@ -144,7 +146,7 @@ func TestCloudWatchProvider_RunQuery(t *testing.T) {
 					{Values: []*float64{aws.Float64(exp)}},
 				},
 			},
-		}}
+		}, timeout: 5 * time.Second}
 
 		actual, err := p.RunQuery(query)
 		assert.NoError(t, err)
@@ -158,14 +160,14 @@ func TestCloudWatchProvider_RunQuery(t *testing.T) {
 					{Values: []*float64{}},
 				},
 			},
-		}}
+		}, timeout: 5 * time.Second}
 
 		_, err := p.RunQuery(query)
 		require.Error(t, err)
 		require.True(t, errors.Is(err, ErrNoValuesFound))
 
 		p = CloudWatchProvider{client: cloudWatchClientMock{
-			o: &cloudwatch.GetMetricDataOutput{}}}
+			o: &cloudwatch.GetMetricDataOutput{}}, timeout: 5 * time.Second}
 
 		_, err = p.RunQuery(query)
 		require.Error(t, err)

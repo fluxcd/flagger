@@ -28,12 +28,14 @@ import (
 )
 
 type InfluxdbProvider struct {
-	client influxdb2.Client
-	org    string
+	client  influxdb2.Client
+	org     string
+	timeout time.Duration
 }
 
 func NewInfluxdbProvider(provider flaggerv1.MetricTemplateProvider,
-	credentials map[string][]byte) (*InfluxdbProvider, error) {
+	credentials map[string][]byte,
+	timeout time.Duration) (*InfluxdbProvider, error) {
 	influxURL, err := url.Parse(provider.Address)
 	var token string
 	var influxProvider InfluxdbProvider
@@ -41,6 +43,8 @@ func NewInfluxdbProvider(provider flaggerv1.MetricTemplateProvider,
 	if provider.Address == "" || err != nil {
 		return nil, fmt.Errorf("%s address %s is not a valid URL", provider.Type, provider.Address)
 	}
+
+	influxProvider.timeout = timeout
 
 	if provider.SecretRef != nil {
 		if authToken, ok := credentials["token"]; ok {
@@ -64,7 +68,7 @@ func NewInfluxdbProvider(provider flaggerv1.MetricTemplateProvider,
 
 func (i *InfluxdbProvider) RunQuery(query string) (float64, error) {
 	queryAPI := i.client.QueryAPI(i.org)
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), i.timeout)
 	defer cancel()
 	result, err := queryAPI.Query(ctx, query)
 	if err != nil {
@@ -91,7 +95,7 @@ func (i *InfluxdbProvider) RunQuery(query string) (float64, error) {
 // IsOnline runs a simple query against the default bucket.
 func (i *InfluxdbProvider) IsOnline() (bool, error) {
 	queryAPI := i.client.QueryAPI(i.org)
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), i.timeout)
 	defer cancel()
 	result, err := queryAPI.Query(ctx, `from(bucket: "default") |> range(start: -2h)`)
 	if err != nil {

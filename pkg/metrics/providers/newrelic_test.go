@@ -42,7 +42,7 @@ func TestNewNewRelicProvider(t *testing.T) {
 	secondsDuration, err := time.ParseDuration(duration)
 	require.NoError(t, err)
 
-	nr, err := NewNewRelicProvider("100s", flaggerv1.MetricTemplateProvider{}, cs)
+	nr, err := NewNewRelicProvider("100s", flaggerv1.MetricTemplateProvider{}, cs, 5*time.Second)
 	require.NoError(t, err)
 	assert.Equal(t, "https://insights-api.newrelic.com/v1/accounts/51312/query", nr.insightsQueryEndpoint)
 	assert.Equal(t, int64(secondsDuration.Seconds()), nr.fromDelta)
@@ -74,6 +74,7 @@ func TestNewRelicProvider_RunQuery(t *testing.T) {
 				"newrelic_query_key":  []byte(queryKey),
 				"newrelic_account_id": []byte(accountId),
 			},
+			5*time.Second,
 		)
 		require.NoError(t, err)
 
@@ -95,6 +96,7 @@ func TestNewRelicProvider_RunQuery(t *testing.T) {
 			map[string][]byte{
 				"newrelic_query_key":  []byte(queryKey),
 				"newrelic_account_id": []byte(accountId)},
+			5*time.Second,
 		)
 		require.NoError(t, err)
 		_, err = dp.RunQuery("")
@@ -128,6 +130,7 @@ func TestNewReelicProvider_IsOnline(t *testing.T) {
 					"newrelic_query_key":  []byte(queryKey),
 					"newrelic_account_id": []byte(accountId),
 				},
+				5*time.Second,
 			)
 			require.NoError(t, err)
 

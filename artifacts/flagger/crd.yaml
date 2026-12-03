@@ -1414,6 +1414,9 @@ spec:
                     insecureSkipVerify:
                       description: Disable SSL certificate validation for the provider address
                       type: boolean
+                    timeout:
+                      description: Timeout for queries to this provider (e.g. "5s", "30s"). Uses the provider default when unset.
+                      type: string
                 query:
                   description: Query of this metric template
                   type: string

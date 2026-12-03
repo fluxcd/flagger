@@ -46,7 +46,7 @@ func TestApisixObserver_GetRequestSuccessRate(t *testing.T) {
 			Type:      "prometheus",
 			Address:   ts.URL,
 			SecretRef: nil,
-		}, nil)
+		}, nil, 5*time.Second)
 		require.NoError(t, err)
 
 		observer := &ApisixObserver{client: client}
@@ -75,7 +75,7 @@ func TestApisixObserver_GetRequestSuccessRate(t *testing.T) {
 			Type:      "prometheus",
 			Address:   ts.URL,
 			SecretRef: nil,
-		}, nil)
+		}, nil, 5*time.Second)
 		require.NoError(t, err)
 
 		observer := &ApisixObserver{client: client}
@@ -100,7 +100,7 @@ func TestApisixObserver_GetRequestDuration(t *testing.T) {
 		Type:      "prometheus",
 		Address:   ts.URL,
 		SecretRef: nil,
-	}, nil)
+	}, nil, 5*time.Second)
 	require.NoError(t, err)
 
 	observer := &ApisixObserver{client: client}

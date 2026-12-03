@@ -21,6 +21,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	influxdb2 "github.com/influxdata/influxdb-client-go/v2"
 	"github.com/stretchr/testify/assert"
@@ -36,7 +37,7 @@ func TestNewInfluxdbProvider(t *testing.T) {
 			SecretRef: &corev1.LocalObjectReference{
 				Name: "test-secret",
 			},
-		}, map[string][]byte{})
+		}, map[string][]byte{}, 15*time.Second)
 
 		assert.Error(t, err, "error expected since org is not given")
 	})
@@ -49,7 +50,7 @@ func TestNewInfluxdbProvider(t *testing.T) {
 			},
 		}, map[string][]byte{
 			"org": []byte("test-org"),
-		})
+		}, 15*time.Second)
 
 		assert.Error(t, err, "error expected since token is not given")
 	})
@@ -64,7 +65,7 @@ func TestNewInfluxdbProvider(t *testing.T) {
 		}, map[string][]byte{
 			"org":   []byte("test-org"),
 			"token": []byte("x"),
-		})
+		}, 15*time.Second)
 
 		assert.NoError(t, err)
 	})
@@ -79,8 +80,9 @@ func TestInfluxdbProvider_IsOnline(t *testing.T) {
 
 		client := influxdb2.NewClient(ts.URL, "x")
 		provider := InfluxdbProvider{
-			client: client,
-			org:    "fake-org",
+			client:  client,
+			org:     "fake-org",
+			timeout: 15 * time.Second,
 		}
 		isOnline, err := provider.IsOnline()
 		assert.NoError(t, err)
@@ -95,8 +97,9 @@ func TestInfluxdbProvider_IsOnline(t *testing.T) {
 
 		client := influxdb2.NewClient(ts.URL, "x")
 		provider := InfluxdbProvider{
-			client: client,
-			org:    "fake-org",
+			client:  client,
+			org:     "fake-org",
+			timeout: 15 * time.Second,
 		}
 		isOnline, err := provider.IsOnline()
 		assert.Error(t, err)
@@ -121,8 +124,9 @@ func TestInfluxdbProvider_RunQuery(t *testing.T) {
 
 	client := influxdb2.NewClient(ts.URL, "x")
 	provider := InfluxdbProvider{
-		client: client,
-		org:    "fake-org",
+		client:  client,
+		org:     "fake-org",
+		timeout: 15 * time.Second,
 	}
 	float, err := provider.RunQuery(`from(bucket: "default")  |> range(start: -2h)`)
 

@@ -57,6 +57,7 @@ func NewNewRelicProvider(
 	metricInterval string,
 	provider flaggerv1.MetricTemplateProvider,
 	credentials map[string][]byte,
+	timeout time.Duration,
 ) (*NewRelicProvider, error) {
 	address := provider.Address
 	if address == "" {
@@ -70,7 +71,7 @@ func NewNewRelicProvider(
 
 	queryEndpoint := fmt.Sprintf("%s/v1/accounts/%s/query", address, accountId)
 	nr := NewRelicProvider{
-		timeout:               5 * time.Second,
+		timeout:               timeout,
 		insightsQueryEndpoint: queryEndpoint,
 	}
 

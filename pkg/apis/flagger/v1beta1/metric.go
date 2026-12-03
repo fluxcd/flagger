@@ -83,6 +83,10 @@ type MetricTemplateProvider struct {
 	// InsecureSkipVerify disables certificate verification for the provider
 	// +optional
 	InsecureSkipVerify bool `json:"insecureSkipVerify,omitempty"`
+
+	// Timeout for queries to this provider (e.g. "5s", "30s"). Uses the provider default when unset.
+	// +optional
+	Timeout string `json:"timeout,omitempty"`
 }
 
 // MetricTemplateModel is the query template model

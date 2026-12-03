@@ -41,10 +41,10 @@ func TestNewDynatraceProvider(t *testing.T) {
 	md, err := time.ParseDuration(mi)
 	require.NoError(t, err)
 
-	_, err = NewDynatraceProvider("100s", flaggerv1.MetricTemplateProvider{}, cs)
+	_, err = NewDynatraceProvider("100s", flaggerv1.MetricTemplateProvider{}, cs, 5*time.Second)
 	require.Error(t, err)
 
-	dp, err := NewDynatraceProvider("100s", flaggerv1.MetricTemplateProvider{Address: "https://mySampleEnv.live.dynatrace.com"}, cs)
+	dp, err := NewDynatraceProvider("100s", flaggerv1.MetricTemplateProvider{Address: "https://mySampleEnv.live.dynatrace.com"}, cs, 5*time.Second)
 	require.NoError(t, err)
 	assert.Equal(t, "https://mySampleEnv.live.dynatrace.com/api/v2/metrics/query", dp.metricsQueryEndpoint)
 	assert.Equal(t, "https://mySampleEnv.live.dynatrace.com/api/v2/metrics?pageSize=1", dp.apiValidationEndpoint)
@@ -108,6 +108,7 @@ func TestDynatraceProvider_RunQuery(t *testing.T) {
 			map[string][]byte{
 				dynatraceAPITokenSecretKey: []byte(token),
 			},
+			5*time.Second,
 		)
 		require.NoError(t, err)
 
@@ -128,6 +129,7 @@ func TestDynatraceProvider_RunQuery(t *testing.T) {
 			map[string][]byte{
 				dynatraceAPITokenSecretKey: []byte(token),
 			},
+			5*time.Second,
 		)
 		require.NoError(t, err)
 		_, err = dp.RunQuery("")
@@ -156,6 +158,7 @@ func TestDynatraceProvider_IsOnline(t *testing.T) {
 				map[string][]byte{
 					dynatraceAPITokenSecretKey: []byte(token),
 				},
+				5*time.Second,
 			)
 			require.NoError(t, err)
 

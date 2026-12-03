@@ -45,7 +45,7 @@ func TestNewSplunkProvider(t *testing.T) {
 	md, err := time.ParseDuration(mi)
 	require.NoError(t, err)
 
-	sp, err := NewSplunkProvider("100s", flaggerv1.MetricTemplateProvider{Address: "https://api.us1.signalfx.com"}, cs)
+	sp, err := NewSplunkProvider("100s", flaggerv1.MetricTemplateProvider{Address: "https://api.us1.signalfx.com"}, cs, 5*time.Second)
 	require.NoError(t, err)
 	assert.Equal(t, "wss://stream.us1.signalfx.com/v2/signalflow", sp.metricsQueryEndpoint)
 	assert.Equal(t, "https://api.us1.signalfx.com/v2/metric?limit=1", sp.apiValidationEndpoint)
@@ -83,6 +83,7 @@ func TestSplunkProvider_RunQuery(t *testing.T) {
 			map[string][]byte{
 				signalFxTokenSecretKey: []byte(fakeBackend.AccessToken),
 			},
+			5*time.Second,
 		)
 		require.NoError(t, err)
 
@@ -117,6 +118,7 @@ func TestSplunkProvider_RunQuery(t *testing.T) {
 			map[string][]byte{
 				signalFxTokenSecretKey: []byte(fakeBackend.AccessToken),
 			},
+			5*time.Second,
 		)
 		require.NoError(t, err)
 		_, err = sp.RunQuery(pg)
@@ -149,6 +151,7 @@ func TestSplunkProvider_RunQuery(t *testing.T) {
 			map[string][]byte{
 				signalFxTokenSecretKey: []byte(fakeBackend.AccessToken),
 			},
+			5*time.Second,
 		)
 		require.NoError(t, err)
 		_, err = sp.RunQuery(pg)
@@ -178,6 +181,7 @@ func TestSplunkProvider_IsOnline(t *testing.T) {
 				map[string][]byte{
 					signalFxTokenSecretKey: []byte(token),
 				},
+				5*time.Second,
 			)
 			require.NoError(t, err)
 

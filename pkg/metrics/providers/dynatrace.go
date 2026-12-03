@@ -63,7 +63,8 @@ type dynatraceResponse struct {
 // returns a Dynatrace client ready to execute queries against the API
 func NewDynatraceProvider(metricInterval string,
 	provider flaggerv1.MetricTemplateProvider,
-	credentials map[string][]byte) (*DynatraceProvider, error) {
+	credentials map[string][]byte,
+	timeout time.Duration) (*DynatraceProvider, error) {
 
 	address := provider.Address
 	if address == "" {
@@ -71,7 +72,7 @@ func NewDynatraceProvider(metricInterval string,
 	}
 
 	dt := DynatraceProvider{
-		timeout:               5 * time.Second,
+		timeout:               timeout,
 		metricsQueryEndpoint:  address + dynatraceMetricsQueryPath,
 		apiValidationEndpoint: address + dynatraceValidationPath,
 	}
