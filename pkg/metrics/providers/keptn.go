@@ -51,7 +51,7 @@ type KeptnProvider struct {
 	analysisTimeout time.Duration
 }
 
-func NewKeptnProvider(cfg *rest.Config) (*KeptnProvider, error) {
+func NewKeptnProvider(cfg *rest.Config, timeout time.Duration) (*KeptnProvider, error) {
 	if cfg == nil {
 		return nil, errors.New("could not initialize KeptnProvider: no KubeConfig provided")
 	}
@@ -61,7 +61,7 @@ func NewKeptnProvider(cfg *rest.Config) (*KeptnProvider, error) {
 	}
 	return &KeptnProvider{
 		client:          client,
-		analysisTimeout: 10 * time.Second,
+		analysisTimeout: timeout,
 	}, nil
 }
 

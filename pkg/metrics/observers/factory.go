@@ -18,6 +18,7 @@ package observers
 
 import (
 	"strings"
+	"time"
 
 	flaggerv1 "github.com/fluxcd/flagger/pkg/apis/flagger/v1beta1"
 	"github.com/fluxcd/flagger/pkg/metrics/providers"
@@ -32,7 +33,7 @@ func NewFactory(metricsServer string) (*Factory, error) {
 		Type:      "prometheus",
 		Address:   metricsServer,
 		SecretRef: nil,
-	}, nil)
+	}, nil, 5*time.Second)
 	if err != nil {
 		return nil, err
 	}

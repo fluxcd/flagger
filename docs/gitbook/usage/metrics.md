@@ -49,10 +49,40 @@ spec:
     type: # can be prometheus, datadog, etc
     address: # API URL
     insecureSkipVerify: # if set to true, disables the TLS cert validation
+    timeout: # optional query timeout, e.g. 30s (defaults to the provider's default timeout)
     secretRef:
       name: # name of the secret containing the API credentials
   query: # metric query
 ```
+
+### Query timeout
+
+Each provider uses a default timeout when it runs queries and health checks.
+You can override it with `spec.provider.timeout`, which takes a Go duration string such as `10s`, `30s` or `2m`.
+This helps when a backend answers more slowly than the default allows,
+for example a Prometheus-compatible store that evaluates queries over long time ranges:
+
+```yaml
+apiVersion: flagger.app/v1beta1
+kind: MetricTemplate
+metadata:
+  name: slow-query
+spec:
+  provider:
+    type: prometheus
+    address: http://thanos-query.monitoring:9090
+    timeout: 30s
+  query: |
+    sum(rate(http_requests_total{namespace="{{ namespace }}"}[{{ interval }}]))
+```
+
+If `timeout` is not set, or is not a valid positive duration, Flagger uses the provider's default:
+
+| Provider | Default timeout |
+|----------|-----------------|
+| `influxdb` | `15s` |
+| `keptn` | `10s` |
+| all other providers | `5s` |
 
 The following variables are available in query templates:
 

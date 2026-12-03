@@ -17,6 +17,7 @@ limitations under the License.
 package providers
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -24,6 +25,7 @@ import (
 
 	"github.com/aws/aws-sdk-go/aws"
 	"github.com/aws/aws-sdk-go/aws/awserr"
+	"github.com/aws/aws-sdk-go/aws/request"
 	"github.com/aws/aws-sdk-go/aws/session"
 	"github.com/aws/aws-sdk-go/service/cloudwatch"
 
@@ -38,16 +40,17 @@ const (
 type CloudWatchProvider struct {
 	client     cloudWatchClient
 	startDelta time.Duration
+	timeout    time.Duration
 }
 
 // for the testing purpose
 type cloudWatchClient interface {
-	GetMetricData(input *cloudwatch.GetMetricDataInput) (*cloudwatch.GetMetricDataOutput, error)
+	GetMetricDataWithContext(ctx aws.Context, input *cloudwatch.GetMetricDataInput, opts ...request.Option) (*cloudwatch.GetMetricDataOutput, error)
 }
 
 // NewCloudWatchProvider takes a metricInterval, a provider spec and the credentials map, and
 // returns a cloudWatchProvider ready to execute queries against the AWS CloudWatch metrics
-func NewCloudWatchProvider(metricInterval string, provider flaggerv1.MetricTemplateProvider) (*CloudWatchProvider, error) {
+func NewCloudWatchProvider(metricInterval string, provider flaggerv1.MetricTemplateProvider, timeout time.Duration) (*CloudWatchProvider, error) {
 	if provider.Region == "" {
 		return nil, fmt.Errorf("region not specified")
 	}
@@ -67,6 +70,7 @@ func NewCloudWatchProvider(metricInterval string, provider flaggerv1.MetricTempl
 	return &CloudWatchProvider{
 		client:     cloudwatch.New(sess),
 		startDelta: cloudWatchStartDeltaMultiplierOnMetricInterval * md,
+		timeout:    timeout,
 	}, err
 }
 
@@ -78,9 +82,12 @@ func (p *CloudWatchProvider) RunQuery(query string) (float64, error) {
 		return 0, fmt.Errorf("error unmarshaling query: %s", err.Error())
 	}
 
+	ctx, cancel := context.WithTimeout(context.Background(), p.timeout)
+	defer cancel()
+
 	end := time.Now()
 	start := end.Add(-p.startDelta)
-	res, err := p.client.GetMetricData(&cloudwatch.GetMetricDataInput{
+	res, err := p.client.GetMetricDataWithContext(ctx, &cloudwatch.GetMetricDataInput{
 		EndTime:           aws.Time(end),
 		MaxDatapoints:     aws.Int64(20),
 		StartTime:         aws.Time(start),
@@ -109,7 +116,10 @@ func (p *CloudWatchProvider) RunQuery(query string) (float64, error) {
 // For example, if the flagger does not have permission to perform `cloudwatch:GetMetricData`,
 // the returned status code would be http.StatusForbidden
 func (p *CloudWatchProvider) IsOnline() (bool, error) {
-	_, err := p.client.GetMetricData(&cloudwatch.GetMetricDataInput{
+	ctx, cancel := context.WithTimeout(context.Background(), p.timeout)
+	defer cancel()
+
+	_, err := p.client.GetMetricDataWithContext(ctx, &cloudwatch.GetMetricDataInput{
 		EndTime:           aws.Time(time.Time{}),
 		MetricDataQueries: []*cloudwatch.MetricDataQuery{},
 		StartTime:         aws.Time(time.Time{}),

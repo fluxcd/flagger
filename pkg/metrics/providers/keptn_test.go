@@ -18,7 +18,7 @@ import (
 )
 
 func TestNewKeptnProvider(t *testing.T) {
-	provider, err := NewKeptnProvider(&rest.Config{})
+	provider, err := NewKeptnProvider(&rest.Config{}, 10*time.Second)
 
 	require.Nil(t, err)
 	require.NotNil(t, provider)
@@ -29,7 +29,7 @@ func TestNewKeptnProvider(t *testing.T) {
 }
 
 func TestNewKeptnProvider_NoKubeConfig(t *testing.T) {
-	provider, err := NewKeptnProvider(nil)
+	provider, err := NewKeptnProvider(nil, 10*time.Second)
 
 	require.Error(t, err)
 	require.Nil(t, provider)

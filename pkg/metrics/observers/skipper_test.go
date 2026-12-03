@@ -46,7 +46,7 @@ func TestSkipperObserver_GetRequestSuccessRate(t *testing.T) {
 			Type:      "prometheus",
 			Address:   ts.URL,
 			SecretRef: nil,
-		}, nil)
+		}, nil, 5*time.Second)
 		require.NoError(t, err)
 
 		observer := &SkipperObserver{client: client}
@@ -72,7 +72,7 @@ func TestSkipperObserver_GetRequestSuccessRate(t *testing.T) {
 			Type:      "prometheus",
 			Address:   ts.URL,
 			SecretRef: nil,
-		}, nil)
+		}, nil, 5*time.Second)
 		require.NoError(t, err)
 
 		observer := &SkipperObserver{client: client}
@@ -97,7 +97,7 @@ func TestSkipperObserver_GetRequestDuration(t *testing.T) {
 		Type:      "prometheus",
 		Address:   ts.URL,
 		SecretRef: nil,
-	}, nil)
+	}, nil, 5*time.Second)
 	require.NoError(t, err)
 
 	observer := &SkipperObserver{client: client}

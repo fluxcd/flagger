@@ -19,6 +19,7 @@ package providers
 import (
 	"context"
 	"fmt"
+	"time"
 
 	monitoring "cloud.google.com/go/monitoring/apiv3/v2"
 	monitoringpb "cloud.google.com/go/monitoring/apiv3/v2/monitoringpb"
@@ -33,6 +34,7 @@ import (
 type StackDriverProvider struct {
 	client  *monitoring.QueryClient
 	project string
+	timeout time.Duration
 }
 
 // NewStackDriverProvider takes a provider spec and credential map and
@@ -40,8 +42,9 @@ type StackDriverProvider struct {
 // Cloud Monitoring API
 func NewStackDriverProvider(provider flaggerv1.MetricTemplateProvider,
 	credentials map[string][]byte,
+	timeout time.Duration,
 ) (*StackDriverProvider, error) {
-	stackd := &StackDriverProvider{}
+	stackd := &StackDriverProvider{timeout: timeout}
 	var saKey []byte
 	if provider.SecretRef != nil {
 		if project, ok := credentials["project"]; ok {
@@ -76,7 +79,8 @@ func NewStackDriverProvider(provider flaggerv1.MetricTemplateProvider,
 // RunQuery executes Monitoring Query Language(MQL) queries against the
 // Cloud Monitoring API
 func (s *StackDriverProvider) RunQuery(query string) (float64, error) {
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(context.Background(), s.timeout)
+	defer cancel()
 	req := &monitoringpb.QueryTimeSeriesRequest{
 		Name:  s.project,
 		Query: query,
@@ -119,7 +123,8 @@ func (s *StackDriverProvider) RunQuery(query string) (float64, error) {
 // For example, if the flagger does not the authorization scope `https://www.googleapis.com/auth/monitoring.read`,
 // the returned status code would be grpc.PermissionDenied
 func (s *StackDriverProvider) IsOnline() (bool, error) {
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(context.Background(), s.timeout)
+	defer cancel()
 	req := &monitoringpb.QueryTimeSeriesRequest{
 		Name:  s.project,
 		Query: "",
