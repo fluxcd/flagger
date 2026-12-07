@@ -70,6 +70,12 @@ func Test_reconcilePrimaryScaledObject(t *testing.T) {
 	assert.Equal(t, primarySO.Spec.MaxReplicaCount, mocks.canary.Spec.AutoscalerRef.PrimaryScalerReplicas.MaxReplicas)
 }
 
+func Test_makeObjectMetaSoPreservesNonzeroPause(t *testing.T) {
+	annotations := map[string]string{keda.PausedReplicasAnnotation: "3"}
+	meta := makeObjectMetaSo("podinfo-primary", nil, annotations, &flaggerv1.Canary{})
+	assert.Equal(t, "3", meta.Annotations[keda.PausedReplicasAnnotation])
+}
+
 func Test_pauseScaledObject(t *testing.T) {
 	mocks := newScalerReconcilerFixture(scalerConfig{
 		targetName: "podinfo",

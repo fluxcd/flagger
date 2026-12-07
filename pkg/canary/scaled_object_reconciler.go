@@ -213,7 +213,10 @@ func setPrimaryScaledObjectQueries(cd *flaggerv1.Canary, triggers []keda.ScaleTr
 
 func makeObjectMetaSo(name string, labels map[string]string, annotations map[string]string, cd *flaggerv1.Canary) metav1.ObjectMeta {
 	filteredAnnotations := filterMetadata(annotations)
-	delete(filteredAnnotations, keda.PausedReplicasAnnotation)
+	// Flagger pauses the canary at zero between rollouts.
+	if filteredAnnotations[keda.PausedReplicasAnnotation] == "0" {
+		delete(filteredAnnotations, keda.PausedReplicasAnnotation)
+	}
 	return metav1.ObjectMeta{
 		Name:        name,
 		Namespace:   cd.Namespace,
