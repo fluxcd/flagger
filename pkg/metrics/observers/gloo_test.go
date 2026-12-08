@@ -45,7 +45,7 @@ func TestGlooObserver_GetRequestSuccessRate(t *testing.T) {
 		Type:      "prometheus",
 		Address:   ts.URL,
 		SecretRef: nil,
-	}, nil)
+	}, nil, 5*time.Second)
 	require.NoError(t, err)
 
 	observer := &GlooObserver{
@@ -79,7 +79,7 @@ func TestGlooObserver_GetRequestDuration(t *testing.T) {
 		Type:      "prometheus",
 		Address:   ts.URL,
 		SecretRef: nil,
-	}, nil)
+	}, nil, 5*time.Second)
 	require.NoError(t, err)
 
 	observer := &GlooObserver{

@@ -61,14 +61,14 @@ type prometheusResponse struct {
 // NewPrometheusProvider takes a provider spec and the credentials map,
 // validates the address, extracts the bearer token or username and password values if provided and
 // returns a Prometheus client ready to execute queries against the API
-func NewPrometheusProvider(provider flaggerv1.MetricTemplateProvider, credentials map[string][]byte) (*PrometheusProvider, error) {
+func NewPrometheusProvider(provider flaggerv1.MetricTemplateProvider, credentials map[string][]byte, timeout time.Duration) (*PrometheusProvider, error) {
 	promURL, err := url.Parse(provider.Address)
 	if provider.Address == "" || err != nil {
 		return nil, fmt.Errorf("%s address %s is not a valid URL", provider.Type, provider.Address)
 	}
 
 	prom := PrometheusProvider{
-		timeout: 5 * time.Second,
+		timeout: timeout,
 		url:     *promURL,
 		headers: provider.Headers,
 		client:  http.DefaultClient,

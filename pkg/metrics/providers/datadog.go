@@ -65,7 +65,8 @@ type datadogResponse struct {
 // returns a Datadog client ready to execute queries against the API
 func NewDatadogProvider(metricInterval string,
 	provider flaggerv1.MetricTemplateProvider,
-	credentials map[string][]byte) (*DatadogProvider, error) {
+	credentials map[string][]byte,
+	timeout time.Duration) (*DatadogProvider, error) {
 
 	address := provider.Address
 	if address == "" {
@@ -73,7 +74,7 @@ func NewDatadogProvider(metricInterval string,
 	}
 
 	dd := DatadogProvider{
-		timeout:                  5 * time.Second,
+		timeout:                  timeout,
 		metricsQueryEndpoint:     address + datadogMetricsQueryPath,
 		apiKeyValidationEndpoint: address + datadogAPIKeyValidationPath,
 	}

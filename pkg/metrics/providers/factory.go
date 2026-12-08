@@ -17,6 +17,8 @@ limitations under the License.
 package providers
 
 import (
+	"time"
+
 	flaggerv1 "github.com/fluxcd/flagger/pkg/apis/flagger/v1beta1"
 	"go.uber.org/zap"
 	rest "k8s.io/client-go/rest"
@@ -32,34 +34,46 @@ func NewFactory(logger *zap.SugaredLogger) *Factory {
 	}
 }
 
+// resolveTimeout parses provider.Timeout if set, otherwise returns defaultTimeout.
+func resolveTimeout(provider flaggerv1.MetricTemplateProvider, defaultTimeout time.Duration) time.Duration {
+	if provider.Timeout == "" {
+		return defaultTimeout
+	}
+	d, err := time.ParseDuration(provider.Timeout)
+	if err != nil || d <= 0 {
+		return defaultTimeout
+	}
+	return d
+}
+
 func (factory Factory) Provider(metricInterval string, provider flaggerv1.MetricTemplateProvider, credentials map[string][]byte, config *rest.Config) (Interface, error) {
 	switch provider.Type {
 	case "prometheus":
-		return NewPrometheusProvider(provider, credentials)
+		return NewPrometheusProvider(provider, credentials, resolveTimeout(provider, 5*time.Second))
 	case "datadog":
-		return NewDatadogProvider(metricInterval, provider, credentials)
+		return NewDatadogProvider(metricInterval, provider, credentials, resolveTimeout(provider, 5*time.Second))
 	case "externalmetrics":
-		return NewExternalMetricsProvider(provider, credentials, config)
+		return NewExternalMetricsProvider(provider, credentials, config, resolveTimeout(provider, 5*time.Second))
 	case "cloudwatch":
-		return NewCloudWatchProvider(metricInterval, provider)
+		return NewCloudWatchProvider(metricInterval, provider, resolveTimeout(provider, 5*time.Second))
 	case "newrelic":
-		return NewNewRelicProvider(metricInterval, provider, credentials)
+		return NewNewRelicProvider(metricInterval, provider, credentials, resolveTimeout(provider, 5*time.Second))
 	case "graphite":
-		return NewGraphiteProvider(provider, credentials)
+		return NewGraphiteProvider(provider, credentials, resolveTimeout(provider, 5*time.Second))
 	case "stackdriver":
-		return NewStackDriverProvider(provider, credentials)
+		return NewStackDriverProvider(provider, credentials, resolveTimeout(provider, 5*time.Second))
 	case "influxdb":
-		return NewInfluxdbProvider(provider, credentials)
+		return NewInfluxdbProvider(provider, credentials, resolveTimeout(provider, 15*time.Second))
 	case "dynatrace":
-		return NewDynatraceProvider(metricInterval, provider, credentials)
+		return NewDynatraceProvider(metricInterval, provider, credentials, resolveTimeout(provider, 5*time.Second))
 	case "keptn":
-		return NewKeptnProvider(config)
+		return NewKeptnProvider(config, resolveTimeout(provider, 10*time.Second))
 	case "splunk":
-		return NewSplunkProvider(metricInterval, provider, credentials)
+		return NewSplunkProvider(metricInterval, provider, credentials, resolveTimeout(provider, 5*time.Second))
 	case "azuremonitor":
-		return NewAzureMonitorProvider(provider, credentials)
+		return NewAzureMonitorProvider(provider, credentials, resolveTimeout(provider, 5*time.Second))
 	default:
 		factory.logger.Warnf("unknown metrics provider '%s', using prometheus", provider.Type)
-		return NewPrometheusProvider(provider, credentials)
+		return NewPrometheusProvider(provider, credentials, resolveTimeout(provider, 5*time.Second))
 	}
 }

@@ -69,7 +69,7 @@ type AzureMonitorProvider struct {
 // NewAzureMonitorProvider takes a provider spec and the credentials map, validates the
 // address and returns a Prometheus client holding a Microsoft Entra ID token
 // for the workspace
-func NewAzureMonitorProvider(provider flaggerv1.MetricTemplateProvider, credentials map[string][]byte) (*AzureMonitorProvider, error) {
+func NewAzureMonitorProvider(provider flaggerv1.MetricTemplateProvider, credentials map[string][]byte, timeout time.Duration) (*AzureMonitorProvider, error) {
 	if provider.InsecureSkipVerify {
 		return nil, fmt.Errorf("%s provider does not support insecureSkipVerify", provider.Type)
 	}
@@ -111,7 +111,7 @@ func NewAzureMonitorProvider(provider flaggerv1.MetricTemplateProvider, credenti
 		promProvider.SecretRef = &corev1.LocalObjectReference{}
 	}
 
-	prom, err := NewPrometheusProvider(promProvider, map[string][]byte{"token": []byte(token.Token)})
+	prom, err := NewPrometheusProvider(promProvider, map[string][]byte{"token": []byte(token.Token)}, timeout)
 	if err != nil {
 		return nil, err
 	}

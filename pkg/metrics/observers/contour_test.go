@@ -45,7 +45,7 @@ func TestContourObserver_GetRequestSuccessRate(t *testing.T) {
 		Type:      "prometheus",
 		Address:   ts.URL,
 		SecretRef: nil,
-	}, nil)
+	}, nil, 5*time.Second)
 	require.NoError(t, err)
 
 	observer := &ContourObserver{
@@ -80,7 +80,7 @@ func TestContourObserver_CustomService_GetRequestSuccessRate(t *testing.T) {
 		Type:      "prometheus",
 		Address:   ts.URL,
 		SecretRef: nil,
-	}, nil)
+	}, nil, 5*time.Second)
 	require.NoError(t, err)
 
 	observer := &ContourObserver{
@@ -115,7 +115,7 @@ func TestContourObserver_GetRequestDuration(t *testing.T) {
 		Type:      "prometheus",
 		Address:   ts.URL,
 		SecretRef: nil,
-	}, nil)
+	}, nil, 5*time.Second)
 	require.NoError(t, err)
 
 	observer := &ContourObserver{
@@ -150,7 +150,7 @@ func TestContourObserver_CustomService_GetRequestDuration(t *testing.T) {
 		Type:      "prometheus",
 		Address:   ts.URL,
 		SecretRef: nil,
-	}, nil)
+	}, nil, 5*time.Second)
 	require.NoError(t, err)
 
 	observer := &ContourObserver{

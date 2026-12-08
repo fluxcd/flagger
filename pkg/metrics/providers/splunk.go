@@ -61,6 +61,7 @@ type splunkResponse struct{}
 func NewSplunkProvider(metricInterval string,
 	provider flaggerv1.MetricTemplateProvider,
 	credentials map[string][]byte,
+	timeout time.Duration,
 ) (*SplunkProvider, error) {
 	address := provider.Address
 	if address == "" {
@@ -68,7 +69,7 @@ func NewSplunkProvider(metricInterval string,
 	}
 
 	sp := SplunkProvider{
-		timeout: 5 * time.Second,
+		timeout: timeout,
 		// Convert the configured address to match the protocol of the respective API
 		// ex.
 		// https://api.<REALM>.signalfx.com -> wss://stream.<REALM>.signalfx.com

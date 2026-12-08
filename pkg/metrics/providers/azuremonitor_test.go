@@ -93,7 +93,7 @@ func azureMonitorTestClient(t *testing.T, serverURL string, provider flaggerv1.M
 	t.Helper()
 	azureUseCredential(t, cred)
 
-	az, err := NewAzureMonitorProvider(provider, nil)
+	az, err := NewAzureMonitorProvider(provider, nil, 5*time.Second)
 	require.NoError(t, err)
 
 	u, err := url.Parse(serverURL)
@@ -110,7 +110,7 @@ func TestNewAzureMonitorProvider(t *testing.T) {
 		cred := &fakeAzureCredential{token: "token"}
 		azureUseCredential(t, cred)
 
-		az, err := NewAzureMonitorProvider(azureMonitorTestProvider(azureMonitorTestAddress), nil)
+		az, err := NewAzureMonitorProvider(azureMonitorTestProvider(azureMonitorTestAddress), nil, 5*time.Second)
 		require.NoError(t, err)
 
 		assert.Equal(t, azureMonitorTestAddress, az.url.String())
@@ -124,7 +124,7 @@ func TestNewAzureMonitorProvider(t *testing.T) {
 		provider := azureMonitorTestProvider(azureMonitorTestAddress)
 		provider.SecretRef = nil
 
-		az, err := NewAzureMonitorProvider(provider, nil)
+		az, err := NewAzureMonitorProvider(provider, nil, 5*time.Second)
 		require.NoError(t, err)
 		assert.Equal(t, "token", az.token)
 	})
@@ -132,17 +132,17 @@ func TestNewAzureMonitorProvider(t *testing.T) {
 	t.Run("token error", func(t *testing.T) {
 		azureUseCredential(t, &fakeAzureCredential{err: assert.AnError})
 
-		_, err := NewAzureMonitorProvider(azureMonitorTestProvider(azureMonitorTestAddress), nil)
+		_, err := NewAzureMonitorProvider(azureMonitorTestProvider(azureMonitorTestAddress), nil, 5*time.Second)
 		require.ErrorContains(t, err, "azuremonitor token request failed")
 	})
 
 	t.Run("invalid address", func(t *testing.T) {
-		_, err := NewAzureMonitorProvider(azureMonitorTestProvider(""), nil)
+		_, err := NewAzureMonitorProvider(azureMonitorTestProvider(""), nil, 5*time.Second)
 		require.Error(t, err)
 	})
 
 	t.Run("address outside of azure monitor", func(t *testing.T) {
-		_, err := NewAzureMonitorProvider(azureMonitorTestProvider("https://prometheus.example.com"), nil)
+		_, err := NewAzureMonitorProvider(azureMonitorTestProvider("https://prometheus.example.com"), nil, 5*time.Second)
 		require.EqualError(t, err,
 			"azuremonitor address https://prometheus.example.com is not an Azure Monitor Workspace query endpoint, "+
 				"expected a host ending in .prometheus.monitor.azure.us, .prometheus.monitor.azure.cn, .prometheus.monitor.azure.com")
@@ -151,7 +151,7 @@ func TestNewAzureMonitorProvider(t *testing.T) {
 	t.Run("address without tls", func(t *testing.T) {
 		address := "http://flagger-abc1.eastus.prometheus.monitor.azure.com"
 
-		_, err := NewAzureMonitorProvider(azureMonitorTestProvider(address), nil)
+		_, err := NewAzureMonitorProvider(azureMonitorTestProvider(address), nil, 5*time.Second)
 		require.EqualError(t, err, "azuremonitor address "+address+" must use https")
 	})
 
@@ -159,7 +159,7 @@ func TestNewAzureMonitorProvider(t *testing.T) {
 		provider := azureMonitorTestProvider(azureMonitorTestAddress)
 		provider.InsecureSkipVerify = true
 
-		_, err := NewAzureMonitorProvider(provider, nil)
+		_, err := NewAzureMonitorProvider(provider, nil, 5*time.Second)
 		require.EqualError(t, err, "azuremonitor provider does not support insecureSkipVerify")
 	})
 }

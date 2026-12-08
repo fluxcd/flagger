@@ -23,6 +23,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -104,7 +105,7 @@ func TestNewPrometheusProvider(t *testing.T) {
 	secret, err := clients.kubeClient.CoreV1().Secrets("default").Get(context.TODO(), "prometheus", metav1.GetOptions{})
 	require.NoError(t, err)
 
-	prom, err := NewPrometheusProvider(template.Spec.Provider, secret.Data)
+	prom, err := NewPrometheusProvider(template.Spec.Provider, secret.Data, 5*time.Second)
 	require.NoError(t, err)
 
 	assert.Equal(t, "http://prometheus:9090", prom.url.String())
@@ -137,7 +138,7 @@ func TestPrometheusProvider_RunQueryWithBasicAuth(t *testing.T) {
 		secret, err := clients.kubeClient.CoreV1().Secrets("default").Get(context.TODO(), "prometheus", metav1.GetOptions{})
 		require.NoError(t, err)
 
-		prom, err := NewPrometheusProvider(template.Spec.Provider, secret.Data)
+		prom, err := NewPrometheusProvider(template.Spec.Provider, secret.Data, 5*time.Second)
 		require.NoError(t, err)
 
 		val, err := prom.RunQuery(template.Spec.Query)
@@ -173,7 +174,7 @@ func TestPrometheusProvider_RunQueryWithBasicAuth(t *testing.T) {
 			secret, err := clients.kubeClient.CoreV1().Secrets("default").Get(context.TODO(), "prometheus", metav1.GetOptions{})
 			require.NoError(t, err)
 
-			prom, err := NewPrometheusProvider(template.Spec.Provider, secret.Data)
+			prom, err := NewPrometheusProvider(template.Spec.Provider, secret.Data, 5*time.Second)
 			require.NoError(t, err)
 
 			_, err = prom.RunQuery(template.Spec.Query)
@@ -206,7 +207,7 @@ func TestPrometheusProvider_RunQueryWithBasicAuth(t *testing.T) {
 			secret, err := clients.kubeClient.CoreV1().Secrets("default").Get(context.TODO(), "prometheus", metav1.GetOptions{})
 			require.NoError(t, err)
 
-			prom, err := NewPrometheusProvider(template.Spec.Provider, secret.Data)
+			prom, err := NewPrometheusProvider(template.Spec.Provider, secret.Data, 5*time.Second)
 			require.NoError(t, err)
 
 			_, err = prom.RunQuery(template.Spec.Query)
@@ -242,7 +243,7 @@ func TestPrometheusProvider_RunQueryWithBearerAuth(t *testing.T) {
 		secret, err := clients.kubeClient.CoreV1().Secrets("default").Get(context.TODO(), "prometheus-bearer", metav1.GetOptions{})
 		require.NoError(t, err)
 
-		prom, err := NewPrometheusProvider(template.Spec.Provider, secret.Data)
+		prom, err := NewPrometheusProvider(template.Spec.Provider, secret.Data, 5*time.Second)
 		require.NoError(t, err)
 
 		val, err := prom.RunQuery(template.Spec.Query)
@@ -266,7 +267,7 @@ func TestPrometheusProvider_IsOnline(t *testing.T) {
 		template.Spec.Provider.Address = ts.URL
 		template.Spec.Provider.SecretRef = nil
 
-		prom, err := NewPrometheusProvider(template.Spec.Provider, nil)
+		prom, err := NewPrometheusProvider(template.Spec.Provider, nil, 5*time.Second)
 		require.NoError(t, err)
 
 		ok, err := prom.IsOnline()
@@ -299,7 +300,7 @@ func TestPrometheusProvider_IsOnline(t *testing.T) {
 		secret, err := clients.kubeClient.CoreV1().Secrets("default").Get(context.TODO(), "prometheus", metav1.GetOptions{})
 		require.NoError(t, err)
 
-		prom, err := NewPrometheusProvider(template.Spec.Provider, secret.Data)
+		prom, err := NewPrometheusProvider(template.Spec.Provider, secret.Data, 5*time.Second)
 		require.NoError(t, err)
 
 		ok, err := prom.IsOnline()
@@ -336,12 +337,50 @@ func TestPrometheusProvider_RunQueryWithProviderHeaders(t *testing.T) {
 		secret, err := clients.kubeClient.CoreV1().Secrets("default").Get(context.TODO(), "prometheus", metav1.GetOptions{})
 		require.NoError(t, err)
 
-		prom, err := NewPrometheusProvider(template.Spec.Provider, secret.Data)
+		prom, err := NewPrometheusProvider(template.Spec.Provider, secret.Data, 5*time.Second)
 		require.NoError(t, err)
 
 		val, err := prom.RunQuery(template.Spec.Query)
 		require.NoError(t, err)
 
 		assert.Equal(t, float64(100), val)
+	})
+}
+
+func TestPrometheusProvider_TimeoutEnforcement(t *testing.T) {
+	slowHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		time.Sleep(200 * time.Millisecond)
+		json := `{"status":"success","data":{"resultType":"vector","result":[{"metric":{},"value":[1545905245.458,"1"]}]}}`
+		w.Write([]byte(json))
+	})
+
+	t.Run("short timeout causes error", func(t *testing.T) {
+		ts := httptest.NewServer(slowHandler)
+		defer ts.Close()
+
+		prom, err := NewPrometheusProvider(
+			flaggerv1.MetricTemplateProvider{Address: ts.URL},
+			nil,
+			50*time.Millisecond,
+		)
+		require.NoError(t, err)
+
+		_, err = prom.RunQuery("vector(1)")
+		require.Error(t, err)
+	})
+
+	t.Run("sufficient timeout succeeds", func(t *testing.T) {
+		ts := httptest.NewServer(slowHandler)
+		defer ts.Close()
+
+		prom, err := NewPrometheusProvider(
+			flaggerv1.MetricTemplateProvider{Address: ts.URL},
+			nil,
+			500*time.Millisecond,
+		)
+		require.NoError(t, err)
+
+		_, err = prom.RunQuery("vector(1)")
+		require.NoError(t, err)
 	})
 }

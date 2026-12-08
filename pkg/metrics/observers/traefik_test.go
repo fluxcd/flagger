@@ -47,7 +47,7 @@ func TestTraefikObserver_GetRequestSuccessRate(t *testing.T) {
 			Type:      "prometheus",
 			Address:   ts.URL,
 			SecretRef: nil,
-		}, nil)
+		}, nil, 5*time.Second)
 		require.NoError(t, err)
 
 		observer := &TraefikObserver{client: client}
@@ -75,7 +75,7 @@ func TestTraefikObserver_GetRequestSuccessRate(t *testing.T) {
 			Type:      "prometheus",
 			Address:   ts.URL,
 			SecretRef: nil,
-		}, nil)
+		}, nil, 5*time.Second)
 		require.NoError(t, err)
 
 		observer := &TraefikObserver{client: client}
@@ -100,7 +100,7 @@ func TestTraefikObserver_GetRequestDuration(t *testing.T) {
 		Type:      "prometheus",
 		Address:   ts.URL,
 		SecretRef: nil,
-	}, nil)
+	}, nil, 5*time.Second)
 	require.NoError(t, err)
 
 	observer := &TraefikObserver{client: client}

@@ -43,7 +43,7 @@ func TestNewDatadogProvider(t *testing.T) {
 	md, err := time.ParseDuration(mi)
 	require.NoError(t, err)
 
-	dp, err := NewDatadogProvider("100s", flaggerv1.MetricTemplateProvider{}, cs)
+	dp, err := NewDatadogProvider("100s", flaggerv1.MetricTemplateProvider{}, cs, 5*time.Second)
 	require.NoError(t, err)
 	assert.Equal(t, "https://api.datadoghq.com/api/v1/validate", dp.apiKeyValidationEndpoint)
 	assert.Equal(t, "https://api.datadoghq.com/api/v1/query", dp.metricsQueryEndpoint)
@@ -86,6 +86,7 @@ func TestDatadogProvider_RunQuery(t *testing.T) {
 				datadogApplicationKeySecretKey: []byte(appKey),
 				datadogAPIKeySecretKey:         []byte(apiKey),
 			},
+			5*time.Second,
 		)
 		require.NoError(t, err)
 
@@ -107,6 +108,7 @@ func TestDatadogProvider_RunQuery(t *testing.T) {
 				datadogApplicationKeySecretKey: []byte(appKey),
 				datadogAPIKeySecretKey:         []byte(apiKey),
 			},
+			5*time.Second,
 		)
 		require.NoError(t, err)
 		_, err = dp.RunQuery("")
@@ -157,6 +159,7 @@ func TestDatadogProvider_IsOnline(t *testing.T) {
 					datadogApplicationKeySecretKey: []byte(appKey),
 					datadogAPIKeySecretKey:         []byte(apiKey),
 				},
+				5*time.Second,
 			)
 			require.NoError(t, err)
 

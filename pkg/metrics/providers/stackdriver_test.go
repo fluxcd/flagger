@@ -22,6 +22,7 @@ import (
 	"net"
 	"os"
 	"testing"
+	"time"
 
 	monitoring "cloud.google.com/go/monitoring/apiv3/v2"
 	monitoringpb "cloud.google.com/go/monitoring/apiv3/v2/monitoringpb"
@@ -91,7 +92,7 @@ func TestNewStackDriverProvider(t *testing.T) {
 			SecretRef: &corev1.LocalObjectReference{
 				Name: "test-secret",
 			},
-		}, map[string][]byte{})
+		}, map[string][]byte{}, 5*time.Second)
 
 		assert.Error(t, err, "error expected since project id is not given")
 	})
@@ -104,7 +105,7 @@ func TestStackDriverProvider_IsOnline(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		p := StackDriverProvider{client: c}
+		p := StackDriverProvider{client: c, timeout: 5 * time.Second}
 		actual, err := p.IsOnline()
 		assert.NoError(t, err)
 		assert.True(t, actual)
@@ -116,7 +117,7 @@ func TestStackDriverProvider_IsOnline(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		p := StackDriverProvider{client: c}
+		p := StackDriverProvider{client: c, timeout: 5 * time.Second}
 		actual, err := p.IsOnline()
 		assert.Error(t, err)
 		assert.False(t, actual)
@@ -163,7 +164,7 @@ func TestStackDriverProvider_RunQuery(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		p := StackDriverProvider{client: c}
+		p := StackDriverProvider{client: c, timeout: 5 * time.Second}
 		actual, err := p.RunQuery(query)
 		assert.NoError(t, err)
 		assert.Equal(t, actual, exp)
@@ -182,7 +183,7 @@ func TestStackDriverProvider_RunQuery(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		p := StackDriverProvider{client: c}
+		p := StackDriverProvider{client: c, timeout: 5 * time.Second}
 		_, err = p.RunQuery(query)
 		assert.Error(t, err)
 		assert.ErrorIs(t, err, ErrNoValuesFound)

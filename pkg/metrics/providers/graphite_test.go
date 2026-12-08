@@ -23,6 +23,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -147,7 +148,7 @@ func TestNewGraphiteProvider(t *testing.T) {
 				Address:   addr,
 				Type:      "graphite",
 				SecretRef: test.secretRef,
-			}, test.credentials)
+			}, test.credentials, 5*time.Second)
 
 			if test.errExpected {
 				require.Error(t, err)
@@ -241,7 +242,7 @@ func TestGraphiteProvider_RunQuery(t *testing.T) {
 			secret, err := clients.kubeClient.CoreV1().Secrets("default").Get(context.TODO(), "graphite", metav1.GetOptions{})
 			require.NoError(t, err)
 
-			graphite, err := NewGraphiteProvider(template.Spec.Provider, secret.Data)
+			graphite, err := NewGraphiteProvider(template.Spec.Provider, secret.Data, 5*time.Second)
 			require.NoError(t, err)
 
 			val, err := graphite.RunQuery(template.Spec.Query)
@@ -306,7 +307,7 @@ func TestGraphiteProvider_IsOnline(t *testing.T) {
 
 			graph, err := NewGraphiteProvider(flaggerv1.MetricTemplateProvider{
 				Address: ts.URL,
-			}, map[string][]byte{})
+			}, map[string][]byte{}, 5*time.Second)
 			require.NoError(t, err)
 
 			res, err := graph.IsOnline()

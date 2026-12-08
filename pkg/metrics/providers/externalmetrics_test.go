@@ -24,6 +24,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -90,7 +91,7 @@ func TestExternalMetrics_NewProvider(t *testing.T) {
 				Address:            tt.Address,
 				InsecureSkipVerify: tt.InsecureSkipVerify,
 			}
-			emp, err := NewExternalMetricsProvider(mtp, tt.creds, tt.config)
+			emp, err := NewExternalMetricsProvider(mtp, tt.creds, tt.config, 5*time.Second)
 			require.NoError(t, err)
 			require.NotNil(t, emp)
 		})
@@ -99,7 +100,7 @@ func TestExternalMetrics_NewProvider(t *testing.T) {
 
 func TestExternalMetrics_NewProvider_NilConfig(t *testing.T) {
 	mtp := flaggerv1.MetricTemplateProvider{}
-	_, err := NewExternalMetricsProvider(mtp, nil, nil)
+	_, err := NewExternalMetricsProvider(mtp, nil, nil, 5*time.Second)
 	require.Error(t, err)
 }
 
@@ -152,6 +153,7 @@ func TestExternalMetrics_CustomProviderAddressDoesNotSendInheritedAuth(t *testin
 					BearerToken:     "operator-token",
 					BearerTokenFile: tokenFile,
 				},
+				5*time.Second,
 			)
 			require.NoError(t, err)
 

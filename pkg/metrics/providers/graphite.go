@@ -112,7 +112,7 @@ type GraphiteProvider struct {
 // validates the address, extracts the  credentials map's username
 // and password values if provided, and returns a Graphite client
 // ready to execute queries against the Graphite render URL API.
-func NewGraphiteProvider(provider flaggerv1.MetricTemplateProvider, credentials map[string][]byte) (*GraphiteProvider, error) {
+func NewGraphiteProvider(provider flaggerv1.MetricTemplateProvider, credentials map[string][]byte, timeout time.Duration) (*GraphiteProvider, error) {
 	graphiteURL, err := url.Parse(provider.Address)
 	if provider.Address == "" || err != nil {
 		return nil, fmt.Errorf("%s address %s is not a valid URL", provider.Type, provider.Address)
@@ -120,7 +120,7 @@ func NewGraphiteProvider(provider flaggerv1.MetricTemplateProvider, credentials 
 
 	graph := GraphiteProvider{
 		url:     *graphiteURL,
-		timeout: 5 * time.Second,
+		timeout: timeout,
 		client:  http.DefaultClient,
 	}
 
