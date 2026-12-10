@@ -66,6 +66,35 @@ func Test_reconcilePrimaryScaledObject(t *testing.T) {
 	assert.Equal(t, primarySO.Spec.MaxReplicaCount, mocks.canary.Spec.AutoscalerRef.PrimaryScalerReplicas.MaxReplicas)
 }
 
+func Test_reconcilePrimaryScaledObjectStripsPausedReplicas(t *testing.T) {
+	for _, pausedReplicas := range []string{"0", "3"} {
+		t.Run("paused-replicas="+pausedReplicas, func(t *testing.T) {
+			mocks := newScalerReconcilerFixture(scalerConfig{
+				targetName: "podinfo",
+				scaler:     "ScaledObject",
+			})
+
+			so, err := mocks.flaggerClient.KedaV1alpha1().ScaledObjects("default").Get(context.TODO(), "podinfo", metav1.GetOptions{})
+			require.NoError(t, err)
+			so.Annotations[keda.PausedReplicasAnnotation] = pausedReplicas
+			_, err = mocks.flaggerClient.KedaV1alpha1().ScaledObjects("default").Update(context.TODO(), so, metav1.UpdateOptions{})
+			require.NoError(t, err)
+
+			err = mocks.scalerReconciler.ReconcilePrimaryScaler(mocks.canary, true)
+			require.NoError(t, err)
+
+			primarySO, err := mocks.flaggerClient.KedaV1alpha1().ScaledObjects("default").Get(context.TODO(), "podinfo-primary", metav1.GetOptions{})
+			require.NoError(t, err)
+			assert.NotContains(t, primarySO.Annotations, keda.PausedReplicasAnnotation)
+			assert.Equal(t, "true", primarySO.Annotations["scaledobject.keda.sh/transfer-hpa-ownership"])
+
+			sourceSO, err := mocks.flaggerClient.KedaV1alpha1().ScaledObjects("default").Get(context.TODO(), "podinfo", metav1.GetOptions{})
+			require.NoError(t, err)
+			assert.Equal(t, pausedReplicas, sourceSO.Annotations[keda.PausedReplicasAnnotation])
+		})
+	}
+}
+
 func Test_pauseScaledObject(t *testing.T) {
 	mocks := newScalerReconcilerFixture(scalerConfig{
 		targetName: "podinfo",
