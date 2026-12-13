@@ -422,3 +422,37 @@ func TestGatewayAPIV1Beta1Router_makeFilters(t *testing.T) {
 		assert.Equal(t, "", filtersDiff)
 	}
 }
+
+func TestGatewayAPIV1Beta1Router_ReconcileKeepsWeightsOnMetadataChange(t *testing.T) {
+	canary := newTestGatewayAPICanary()
+	mocks := newFixture(canary)
+	router := &GatewayAPIV1Beta1Router{
+		gatewayAPIClient: mocks.meshClient,
+		kubeClient:       mocks.kubeClient,
+		logger:           mocks.logger,
+	}
+
+	err := router.Reconcile(canary)
+	require.NoError(t, err)
+
+	err = router.SetRoutes(canary, 50, 50, false)
+	require.NoError(t, err)
+
+	// simulate a label added to the HTTPRoute by another controller
+	httpRoute, err := router.gatewayAPIClient.GatewayapiV1beta1().HTTPRoutes("default").Get(context.TODO(), "podinfo", metav1.GetOptions{})
+	require.NoError(t, err)
+	if httpRoute.Labels == nil {
+		httpRoute.Labels = map[string]string{}
+	}
+	httpRoute.Labels["example.com/owner"] = "team"
+	_, err = router.gatewayAPIClient.GatewayapiV1beta1().HTTPRoutes("default").Update(context.TODO(), httpRoute, metav1.UpdateOptions{})
+	require.NoError(t, err)
+
+	err = router.Reconcile(canary)
+	require.NoError(t, err)
+
+	primaryWeight, canaryWeight, _, err := router.GetRoutes(canary)
+	require.NoError(t, err)
+	assert.Equal(t, 50, primaryWeight)
+	assert.Equal(t, 50, canaryWeight)
+}
