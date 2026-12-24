@@ -497,7 +497,7 @@ the canary deployment during a Canary analysis.
 
 ### Configuring additional cookie attributes
 
-Depending on your use case, you may neet to set additional [cookie attributes](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Set-Cookie#attributes) in order for your application to route requests correctly.
+Depending on your use case, you may need to set additional [cookie attributes](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Set-Cookie#attributes) in order for your application to route requests correctly.
 You may set the following attributes:
 
 ```yaml
