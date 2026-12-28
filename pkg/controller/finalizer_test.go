@@ -133,3 +133,14 @@ func TestFinalizer_finalizeReturnsReadinessError(t *testing.T) {
 	require.Error(t, err)
 	require.ErrorContains(t, err, "canary not ready during finalizing")
 }
+
+func TestFinalizer_finalizeMissingTarget(t *testing.T) {
+	mocks := newDeploymentFixture(nil)
+	mocks.canary.Spec.Provider = flaggerv1.KubernetesProvider
+
+	err := mocks.kubeClient.AppsV1().Deployments("default").Delete(context.TODO(), "podinfo", metav1.DeleteOptions{})
+	require.NoError(t, err)
+
+	err = mocks.ctrl.finalize(mocks.canary)
+	require.NoError(t, err)
+}

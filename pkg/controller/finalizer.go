@@ -22,6 +22,7 @@ import (
 	"fmt"
 	"time"
 
+	k8serrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/util/retry"
@@ -68,6 +69,15 @@ func (c *Controller) finalize(old interface{}) error {
 	// Revert the Kubernetes deployment or daemonset
 	err = canaryController.Finalize(canary)
 	if err != nil {
+		if k8serrors.IsNotFound(err) {
+			c.logger.Infof("%s.%s target %s %s not found, skipping target revert",
+				canary.Name, canary.Namespace, canary.Spec.TargetRef.Kind, canary.Spec.TargetRef.Name)
+			if err := c.revertMesh(canary); err != nil {
+				return fmt.Errorf("failed to revert mesh: %w", err)
+			}
+			c.logger.Infof("Finalization complete for %s.%s", canary.Name, canary.Namespace)
+			return nil
+		}
 		return fmt.Errorf("failed to revert target: %w", err)
 	}
 	c.logger.Infof("%s.%s kind %s reverted", canary.Name, canary.Namespace, canary.Spec.TargetRef.Kind)
